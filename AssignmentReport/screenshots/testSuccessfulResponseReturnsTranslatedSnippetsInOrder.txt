@@ -1,0 +1,18 @@
+Building for debugging...
+[0/4] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-11-27 18:59:53.461.
+Test Suite 'GlossaTranslationPackageTests.xctest' started at 2026-11-27 18:59:53.462.
+Test Suite 'GoogleTranslationServiceTests' started at 2026-11-27 18:59:53.462.
+Test Case '-[GlossaTranslationTests.GoogleTranslationServiceTests testSuccessfulResponseReturnsTranslatedSnippetsInOrder]' started.
+Test Case '-[GlossaTranslationTests.GoogleTranslationServiceTests testSuccessfulResponseReturnsTranslatedSnippetsInOrder]' passed (0.007 seconds).
+Test Suite 'GoogleTranslationServiceTests' passed at 2026-11-27 18:59:53.469.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+Test Suite 'GlossaTranslationPackageTests.xctest' passed at 2026-11-27 18:59:53.469.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'Selected tests' passed at 2026-11-27 18:59:53.469.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+◇ Test run started.
+↳ Testing Library Version: 1501
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
