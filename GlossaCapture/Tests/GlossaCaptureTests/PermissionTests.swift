@@ -55,3 +55,19 @@ import Testing
     #expect(await controller.runCycle() == nil)
     #expect(await capturer.captureCount == 0)
 }
+
+
+@Test func startAsksForPermissionAndStartsWhenGranted() async throws {
+    // Permission is off at first, but the user clicks Allow in the macOS prompt.
+    let permission = FakePermission(status: .notGranted, grantOnRequest: true)
+    let controller = CaptureController(
+        capturer: FakeCapturer([.frame(makeFrame())]),
+        permission: permission
+    )
+
+    try await controller.start(source: .display(id: "1")) { _ in }
+
+    #expect(permission.requestCount == 1)       // macOS was asked once
+    #expect(await controller.isRunning)         // capture started
+    await controller.stop()
+}

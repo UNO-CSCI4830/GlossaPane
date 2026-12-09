@@ -68,3 +68,14 @@ Future versions will use the selected source to capture screen images and recogn
 - Support capturing a selected screen region.
 - Add OCR to recognize text and return its position.
 - Connect recognized text to the translation module.
+
+
+## FR6–FR8 (added by AJ)
+
+| Requirement | Where |
+|---|---|
+| FR6 Request screen recording permission | `PermissionGate`, `SystemScreenRecordingPermission` |
+| FR7 Capture the selected source (once per second, stops after 3 failures) | `CaptureController`, `SystemScreenCapturer` |
+| FR8 Detect screen changes (skips frames with less than 2% change) | `ChangeDetector` |
+
+Try them on a Mac: `swift run CaptureDemo list`, then `swift run CaptureDemo display <id>`.

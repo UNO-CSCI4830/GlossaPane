@@ -79,8 +79,9 @@ public actor CaptureController {
     /// Starts capturing `source` once per interval. Each cycle's result is
     /// passed to `onEvent`. Starting again replaces the previous source.
     ///
-    /// Throws `CaptureError.permissionDenied` if screen recording is not
-    /// allowed, and `CaptureError.invalidSource` if the source is not valid.
+    /// Asks for screen recording permission if needed (FR6). Throws
+    /// `CaptureError.permissionDenied` if it is still not allowed, and
+    /// `CaptureError.invalidSource` if the source is not valid.
     public func start(
         source: CaptureSource,
         onEvent: @escaping @Sendable (CaptureEvent) async -> Void
@@ -105,7 +106,9 @@ public actor CaptureController {
     /// Checks permission and the source, and resets state. `start` calls this;
     /// tests call it directly so they can run cycles without waiting.
     func begin(source: CaptureSource) throws {
-        guard permission.currentStatus() == .granted else {
+                // FR6: if permission is missing, ask macOS (shows the system prompt
+        // the first time) instead of only checking the current status.
+        guard PermissionGate(permission: permission).checkBeforeStart() == .granted else {
             throw CaptureError.permissionDenied
         }
         guard source.isValid else {
