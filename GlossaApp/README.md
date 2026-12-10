@@ -1,6 +1,6 @@
-# GlossaApp — macOS UI prototype
+# GlossaApp — macOS UI and overlay
 
-This executable connects the existing GlossaCapture, GlossaTranslation and GlossaIntegration Swift packages without replacing their source files. It requires the one-line integration fix (`private var inFlight: Task<CycleResult, Never>?` in TranslationPipeline.swift), Swift 6.4 and macOS 13 or later. This prototype was syntax-checked, but must be built and manually tested on macOS before merging.
+This executable connects the existing GlossaCapture, GlossaTranslation and GlossaIntegration Swift packages without replacing their source files. It requires the one-line integration fix (`private var inFlight: Task<CycleResult, Never>?` in TranslationPipeline.swift), Swift 6.4 and macOS 13 or later. The integration correction and this application were merged into main through PR #37. The application built on December 9, 2026 at commit daa5860 using Swift 6.4.2 and Xcode 27.2 on Apple silicon.
 
 ## Run from the repository root
 
@@ -32,16 +32,16 @@ swift test --package-path GlossaIntegration
 - FR18: the change detector reprocesses a frame when the window position changes, even with identical pixels. Timing and minimize/restore behavior still need manual verification.
 - FR19/FR20: settings are loaded at launch, and the UI connects to the existing pipeline. This does not establish that the full end-to-end app passes all SRS criteria.
 - NFR4: explicit consent is required before Start; the existing capture library keeps images in memory; Apple translates locally, while cloud providers transmit recognized text. No broader security, privacy, performance, long-session or usability certification is claimed.
-- The 116 existing tests were run on the earlier integration-fix branch. This new executable is not covered by those test results; macOS build and manual smoke tests remain required.
+- All 123 automated tests passed on main at daa5860 (72 capture, 28 translation, 23 integration). Live Apple Translation was demonstrated in Portuguese and Spanish, including the PDF example. The GUI has no separate automated test suite; complete manual acceptance remains outstanding.
 
 ## OpenAI provider tests
 
-Run `swift test --package-path GlossaTranslation --filter OpenAITranslationServiceTests`. These tests check request construction, result decoding, protected terms, and empty input, without a real API key. Live API behavior, latency and UI still need verification on a Mac. Screen text is sent to the selected provider only after consent. Switching providers resets consent. `store: false` is not a guarantee of zero provider retention. Use only non-sensitive sample text.
+Run `swift test --package-path GlossaTranslation --filter OpenAITranslationServiceTests`. These tests check request construction, result decoding, protected terms, and empty input, without a real API key. Live API behavior and latency remain unverified; the provider menu was built and displayed on macOS. Screen text is sent to the selected provider only after consent. Switching providers resets consent. `store: false` is not a guarantee of zero provider retention. Use only non-sensitive sample text.
 
 
 ## Apple Translation provider
 
-The optional local provider uses Apple TranslationSession with installed language packs and a user-selected source language. It does not automatically detect the source language. Not every language pair is supported. It preserves protected cached terms by translating surrounding plain text separately, which may affect grammar. The preceding version built and showed live English-to-Portuguese overlays on macOS. Retest language preparation, real overlays and Stop after the layout changes. The original Google and OpenAI cloud providers remain available. The original SRS describes a cloud service with automatic detection; local translation is an additional option, not proof that those acceptance criteria are met.
+The optional local provider uses Apple TranslationSession with installed language packs and a user-selected source language. It does not automatically detect the source language. Not every language pair is supported. It preserves protected cached terms by translating surrounding plain text separately, which may affect grammar. Live English-to-Portuguese translation in Safari and English-to-Spanish translation of the PDF were demonstrated on the feature branch. The merged main build and automated tests passed. Additional manual checks, including Stop and exact alignment timing, should be recorded separately. The original Google and OpenAI cloud providers remain available. The original SRS describes a cloud service with automatic detection; local translation is an additional option, not proof that those acceptance criteria are met.
 
 ## PDF demonstration (manual test)
 
