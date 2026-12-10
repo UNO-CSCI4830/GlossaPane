@@ -62,3 +62,17 @@ import Testing
 
     #expect(detector.evaluate(makeFrame()) == .process(changedFraction: 1))
 }
+
+
+@Test func movedWindowIsProcessedEvenWithIdenticalPixels() {
+    var detector = ChangeDetector()
+    let source = CaptureSource.window(id: "42")
+    let original = makeFrame(source: source)
+    let moved = CapturedFrame(width: original.width, height: original.height,
+                              pixels: original.pixels,
+                              screenFrame: ScreenRect(x: 120, y: 80, width: 10, height: 10),
+                              scale: original.scale, source: source)
+    #expect(detector.evaluate(original) == .process(changedFraction: 1))
+    #expect(detector.evaluate(moved) == .process(changedFraction: 1))
+    #expect(detector.evaluate(moved) == .skip(changedFraction: 0))
+}
