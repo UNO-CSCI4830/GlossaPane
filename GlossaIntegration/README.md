@@ -1,75 +1,27 @@
 # GlossaIntegration
 
-GlossaIntegration provides integration utilities for the GlossaPane application. It connects data structures used by different modules, allowing recognized screen text to be prepared for translation.
+This module connects GlossaCapture and GlossaTranslation. The application uses it to coordinate capture, OCR, translation and the overlay renderer.
 
-## Purpose
+## Main components
 
-This package supports **FR10: Passing Recognized OCR Text to the Translation Module**.
+| Requirement | Implementation |
+|---|---|
+| FR10 — Pass recognized text to translation | `OCRTranslationAdapter.swift` converts OCR lines into positioned translation requests, retaining order and target language; empty OCR returns no request. |
+| FR14 — Handle translation failures | `TranslationPipeline.swift` retries recoverable errors, displays a notice and adds a reason after three consecutive translation failures. Invalid keys and unrecoverable failures enter the Error state. |
+| FR20 — Coordinate the pipeline | `TranslationPipeline.swift` manages Stopped, Running and Error states and coordinates each stage. |
 
-It converts OCR results from `GlossaCapture` into translation requests compatible with `GlossaTranslation`.
+The pipeline skips unchanged frames, clears overlays for empty OCR results and replaces overlays on a successful translation. Stop cancels work and rejects late results. `OverlayPresenting` defines the renderer interface; GlossaApp implements it in `ScreenOverlay.swift`.
 
-The package handles data conversion only. It does not perform screen capture, OCR recognition, or translation API requests.
+The task type mismatch that originally prevented compilation was fixed in [67c12bf](https://github.com/UNO-CSCI4830/GlossaPane/commit/67c12bf). The fix is included in main through [PR #37](https://github.com/UNO-CSCI4830/GlossaPane/pull/37).
 
-## Dependencies
+## Run the tests
 
-GlossaIntegration depends on two local Swift packages:
-
-- **GlossaCapture:** Provides `OCRResult`, `RecognizedTextLine`, and `ScreenRect`.
-- **GlossaTranslation:** Provides `RecognizedItem` and `TranslationRequest`.
-
-## OCRTranslationAdapter
-
-The `OCRTranslationAdapter` provides two static functions.
-
-### `convert(_:)`
-
-Converts a single `RecognizedTextLine` into a `RecognizedItem`.
-
-The conversion preserves the recognized text and screen coordinates while creating the bounding rectangle expected by the translation module.
-
-### `makeRequest(from:targetLanguage:)`
-
-Converts an `OCRResult` into a `TranslationRequest`.
-
-The function:
-
-- Converts recognized text lines into translation items.
-- Preserves the original order of recognized lines.
-- Preserves screen coordinates.
-- Includes the selected target language.
-- Returns `nil` when the OCR result contains no lines.
-
-## Testing
-
-The package uses Swift Testing.
-
-The tests verify:
-
-1. Single-line text and coordinate preservation.
-2. Empty OCR result handling.
-3. Multiple-line conversion and ordering.
-4. Target-language preservation.
-
-To run the tests, navigate to the `GlossaIntegration` directory and execute:
-
-```powershell
-swift test --jobs 1
+```sh
+swift test --package-path GlossaIntegration
 ```
 
-All four adapter tests have passed on Windows using Swift 6.4.1.
+All 23 integration tests passed on December 9, 2026 on macOS at [daa5860](https://github.com/UNO-CSCI4830/GlossaPane/commit/daa5860). Tests cover adapter conversion, state transitions, empty and unchanged frames, failure recovery, cancellation and call ordering. They use controlled dependencies for many scenarios.
 
-## Integration Notes
+## Run the complete workflow
 
-GlossaIntegration provides the data conversion needed for FR10.
-
-The complete capture-to-OCR-to-translation workflow is not implemented by this package alone. The application integration work under FR20 must connect the OCR output, adapter, and translation service.
-
-The adapter does not contact Google Cloud Translation directly.
-
-## Platform Compatibility
-
-GlossaPane primarily targets macOS.
-
-Windows testing of this package requires compatible implementations of its dependencies. The translation module currently uses conditional imports and platform-specific handling for Apple Security, CoreGraphics, and FoundationNetworking.
-
-The complete application workflow must still be validated on macOS.
+The full application is in GlossaApp. Follow [the installation and PDF demonstration tutorial](../INSTALLATION.md). Live local translation was demonstrated on macOS. Cloud requests, exact overlay alignment timing and all long-session acceptance criteria remain unverified.

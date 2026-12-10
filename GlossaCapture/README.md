@@ -1,81 +1,49 @@
 # GlossaCapture
 
-The screen capture and OCR step for GlossaPane (CSCI 4830). It handles the selection of displays, application windows, and screen regions, with plans to capture images and recognize text for the translation step.
+The capture and OCR module for GlossaPane. ScreenCaptureKit discovers and captures displays, application windows and coordinate-based screen regions on macOS. Apple Vision recognizes text and returns screen coordinates for the integration package.
 
-This first version establishes the source selection data model and basic validation.
+## Requirements and implementation
 
-## Which requirements it covers
-
-| Requirement | Where |
+| Requirement | Implementation |
 |---|---|
-| FR2 Select an entire display as the source | `CaptureSource.display` |
-| FR3 Select an application window as the source | `CaptureSource.window` |
-| FR4 Select a rectangular screen region | `CaptureSource.region` |
+| FR1 — Start and stop | `TranslationControl.swift` |
+| FR2–FR4 — Display, window and region sources | `CaptureSource.swift`, `SystemScreenCapturer.swift`; graphical selection is in GlossaApp |
+| FR6 — Screen recording permission | `ScreenPermission.swift` (`PermissionGate`, `SystemScreenRecordingPermission`) |
+| FR7 — Capture selected source | `CaptureController.swift`, `SystemScreenCapturer.swift` |
+| FR8 — Detect changes | `ChangeDetector.swift` |
+| FR9 — OCR | `OCRService.swift` |
+| FR19 — Saved settings | `UserSettingsStore.swift` |
 
-These requirements are partially implemented. The current package represents and validates source selections but does not yet perform actual screen selection or capture.
+Capture is scheduled once per second and stops after three consecutive capture failures. The change detector compares against the last processed frame, skips pixel changes below 2%, and processes a frame when its source, dimensions or position change. OCR converts Vision's normalized rectangles into screen coordinates. Capture and change detection keep frame data in memory.
 
 ## Run the tests
 
-From the `GlossaCapture` directory, run:
+From the repository root:
 
-```powershell
-swift test
+```sh
+swift test --package-path GlossaCapture
 ```
 
-The package currently has 7 tests covering source types, equality, and validation.
+At commit [daa5860](https://github.com/UNO-CSCI4830/GlossaPane/commit/daa5860), all 72 capture tests passed on macOS on December 9, 2026. This includes source validation, permission logic, failure handling, change detection, the moved-window regression test, OCR geometry and settings. Some tests use controlled inputs; they do not prove all real-world capture scenarios.
 
-All 7 tests pass on Windows.
+## Try the command-line demo
 
-## How the other steps use it
+On a compatible Mac, run:
 
-```swift
-import GlossaCapture
-
-// Select an entire display.
-let display = CaptureSource.display(id: "monitor-1")
-
-// Select an application window.
-let window = CaptureSource.window(id: "window-1")
-
-// Select a rectangular screen region.
-let region = CaptureSource.region(
-    x: 100,
-    y: 200,
-    width: 500,
-    height: 300
-)
-
-// Check whether the selected source is valid.
-if region.isValid {
-    print("Valid capture source")
-}
+```sh
+swift run --package-path GlossaCapture CaptureDemo list
 ```
 
-Future versions will use the selected source to capture screen images and recognize text. The recognized text and its position will then be passed to the translation step.
+Grant screen recording permission when prompted and restart the launching app if required. To capture a particular source, substitute an ID from the list for `DISPLAY_ID` or `WINDOW_ID`:
 
-## Known limits in this version
+```sh
+swift run --package-path GlossaCapture CaptureDemo display DISPLAY_ID
+swift run --package-path GlossaCapture CaptureDemo window WINDOW_ID
+swift run --package-path GlossaCapture CaptureDemo region 100 200 500 300
+```
 
-- Display and window selection currently use identifiers only. Actual source discovery is not implemented.
-- Region selection stores coordinates and dimensions but does not provide an interactive selection tool.
-- Validation checks for empty identifiers and nonpositive region dimensions. It does not verify whether the selected source exists.
-- Screen image capture and OCR are not yet implemented.
-- Integration with the translation module will be completed in a later sprint.
+Each capture demo runs for about ten seconds and prints changed/unchanged events. It does not display a translated overlay. For the full application, follow [the tutorial](../INSTALLATION.md).
 
-## Next steps
+## Remaining limits
 
-- Implement a screen capture service.
-- Add Windows-compatible display and window capture.
-- Support capturing a selected screen region.
-- Add OCR to recognize text and return its position.
-- Connect recognized text to the translation module.
-
-
-## FR6–FR8 (added by AJ)
-
-| Requirement | Where |
-|---|---|
-| FR6 Request screen recording permission | `PermissionGate`, `SystemScreenRecordingPermission` |
-| FR7 Capture the selected source (once per second, stops after 3 failures) | `CaptureController`, `SystemScreenCapturer` |
-| FR8 Detect screen changes (skips frames with less than 2% change) | `ChangeDetector` |
-
-Try them on a Mac: `swift run CaptureDemo list`, then `swift run CaptureDemo display <id>`.
+The UI uses coordinate entry for regions (minimum 50 by 50 points), not drag selection. Dedicated display-disconnect and window-closed messages, multi-display behavior and exact movement timing still need acceptance testing. macOS-specific screen capture and OCR are not supported on Windows.

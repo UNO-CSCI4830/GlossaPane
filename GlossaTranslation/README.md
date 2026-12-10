@@ -1,53 +1,44 @@
 # GlossaTranslation
 
-The translation step for GlossaPane (CSCI 4830). It takes text from the capture and OCR step,
-translates it, and returns the result with its original position for the overlay.
+This package translates recognized text and returns each result with the original identifier and bounding box. The `Translator` uses a `TranslationService` implementation and a 50-entry context cache. It rejects blank lines, reuses cached translations, and protects short known terms where possible.
 
-## Which requirements it covers
+## Providers
 
-| Requirement | Where |
-|---|---|
-| FR10 Receive text in a fixed format, reject empty lines | `RecognizedItem`, `Translator.translate` |
-| FR11 Translate with the cloud service, detect language, 5 second timeout | `GoogleTranslationService` |
-| FR12 Reuse earlier translations for repeated lines and names | `ContextCache`, `TermProtector`, `Translator` |
-| FR13 Return the translation with the same id and position | `TranslatedItem` |
-| FR14 Error messages the app can show (not retry logic) | `TranslationError.userMessage` |
-| FR15 Cache of 50 entries, cleared on language or source change | `ContextCache`, `Translator.clearContext`, `sourceChanged` |
-| NFR3 HTTPS, key in the Keychain and not in logs | `GoogleTranslationService`, `APIKeyStore` |
+| Provider | Implementation | Setup |
+|---|---|---|
+| Apple Translation | `AppleTranslationService.swift` | macOS 26 or later; download a supported language pair; no key |
+| Google Cloud Translation | `TranslationService.swift` | Google Cloud Translation API key |
+| OpenAI (ChatGPT) | `OpenAITranslationService.swift` | OpenAI API key; GPT-4.1 mini |
 
-FR14 retry behavior (try again on the next cycle, message after 3 failures) belongs to the
-integration step. This package only throws the error.
+Apple Translation is the default in GlossaApp and uses a manually selected source language. It translates locally after language preparation. The cloud providers send recognized text over HTTPS and may incur charges. Google uses automatic source-language detection; OpenAI uses a structured output request. Google and OpenAI keys are kept separately in macOS Keychain (Google's `APIKeyStore`, the app's `OpenAIKeyStore`). Do not share or commit credentials.
 
-## Run the tests (no internet or key needed)
+## Requirements
 
-    swift test
+- FR10: `RecognizedItem`, `TranslationRequest`, `Translator` reject empty input and accept positioned text.
+- FR11: `GoogleTranslationService` provides the original cloud service and a five-second timeout; Apple and OpenAI are additional options.
+- FR12/FR15: `ContextCache`, `TermProtector`, `Translator` manage recent context and clear it when appropriate.
+- FR13: `TranslatedItem` preserves identity and coordinates.
+- FR14: translation errors have user-facing messages; retry and fatal-error policy are in GlossaIntegration.
+- NFR3: cloud requests use HTTPS and keys are stored in Keychain; complete security validation was not performed.
 
-## Run the demo (needs a Google Cloud Translation API key)
+## Run the tests
 
-1. In Google Cloud Console, create a project, enable the Cloud Translation API, and create an API key.
-2. Run:
+```sh
+swift test --package-path GlossaTranslation
+```
 
-       GLOSSA_API_KEY=your_key swift run TranslationDemo en "こんにちは" "ありがとう"
+All 28 translation tests passed on macOS on December 9, 2026 at [daa5860](https://github.com/UNO-CSCI4830/GlossaPane/commit/daa5860), including six OpenAI adapter tests. Tests use controlled service responses and do not require credentials. They do not prove live cloud availability.
 
-Round 2 of the demo shows lines coming from the context cache.
+## Run the application or demo
 
-Never commit the key. The repo is public. To save the key in the Keychain instead of an
-environment variable, call `APIKeyStore.save("your_key")` once.
+Use [the application tutorial](../INSTALLATION.md) for a free live demonstration. The original `TranslationDemo` command-line executable uses Google Cloud Translation and can use a key previously saved through the app. For example, from the repository root:
 
-## How the other steps use it
+```sh
+swift run --package-path GlossaTranslation TranslationDemo en "Bonjour" "Merci"
+```
 
-    let key = APIKeyStore.load() ?? ""
-    let translator = Translator(service: GoogleTranslationService(apiKey: key))
+This optional cloud demo requires a valid key and can incur charges. It runs two rounds to illustrate the cache. Use non-sensitive text and do not include a key in commands you share or in screenshots.
 
-    // Bryan's step sends lines (text and position).
-    let request = TranslationRequest(items: recognizedItems, targetLanguage: "en")
-    let outcome = try await translator.translate(request)
+## Remaining limits
 
-    // AJ's step draws outcome.results. Each has translatedText and boundingBox.
-
-## Known limits in this version
-
-- Name reuse (FR12) only covers short cached lines (2 to 30 characters), like character names.
-- The cache lives in memory only, so it resets when the app closes.
-- The service is Google Cloud Translation (Basic, v2). The `TranslationService` protocol makes
-  it easy to swap later.
+The cache is in memory. Term reuse is limited to short cached lines; sentence quality can vary because OCR returns individual lines. Not every Apple language pair is supported. Live Google and OpenAI calls were not verified in the final test record.
