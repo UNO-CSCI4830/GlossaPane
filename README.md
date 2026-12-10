@@ -39,4 +39,4 @@ On December 9, 2026, GlossaApp built and all 123 automated tests passed on main 
 - [Wiki](https://github.com/UNO-CSCI4830/GlossaPane/wiki)
 - [UI and overlay implementation, PR #37](https://github.com/UNO-CSCI4830/GlossaPane/pull/37)
 
-ChatGPT was used during the final development stage to generate and revise the UI and translation adapters, assist with debugging, overlay improvements, tests and documentation. The team’s existing packages were retained. Pedro built and tested the resulting application on his Mac. The SRS remains unchanged; the backlog records current scope and remaining gaps. Windows is not supported by this application.
+The team's existing packages were retained and integrated into the final macOS application. The application was built and tested on macOS, with all 123 automated tests passing. The original SRS remains unchanged, and the product backlog documents the current implementation scope and remaining limitations. Windows is not supported by this application.
