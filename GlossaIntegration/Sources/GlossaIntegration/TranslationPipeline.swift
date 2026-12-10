@@ -107,7 +107,7 @@ public actor TranslationPipeline {
     /// Changes on every start, stop and fatal error, so late results from an
     /// older run can be recognized and dropped.
     private var runID = 0
-    private var inFlight: Task<Void, Never>?
+    private var inFlight: Task<CycleResult, Never>?
 
     private var translationFailures = 0
     private var ocrFailures = 0
