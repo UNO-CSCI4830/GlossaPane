@@ -28,8 +28,10 @@ public struct ChangeDetector: Sendable {
     public mutating func evaluate(_ frame: CapturedFrame) -> Decision {
         guard let previous = lastProcessed,
               previous.width == frame.width,
-              previous.height == frame.height else {
-            // First frame, or the size changed: always process.
+              previous.height == frame.height,
+              previous.screenFrame == frame.screenFrame,
+              previous.source == frame.source else {
+            // Position and source changes also require fresh overlay coordinates.
             lastProcessed = frame
             return .process(changedFraction: 1)
         }
